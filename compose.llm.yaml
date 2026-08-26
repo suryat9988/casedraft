@@ -1,0 +1,21 @@
+# Optional real LLM: docker compose -f compose.yaml -f compose.llm.yaml up --build
+# Then once: docker compose exec ollama ollama pull llama3.2
+
+services:
+  api:
+    environment:
+      LLM_PROVIDER: ollama
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: llama3.2
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  ollama:
