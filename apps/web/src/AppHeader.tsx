@@ -13,6 +13,9 @@ export function AppHeader() {
         <NavLink to="/" className="nav-link">
           Cases
         </NavLink>
+        <NavLink to="/practice" className="nav-link">
+          Practice
+        </NavLink>
       </div>
     </header>
   );

@@ -43,14 +43,39 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refresh()
-      .catch((err: Error) =>
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (!cancelled) {
         setError(
-          err.message ||
-            "Cannot reach the API. Start it with: cd apps/api && uvicorn app.main:app --reload",
-        ),
-      )
-      .finally(() => setLoading(false));
+          "API is slow or not running. For Practice drills you can ignore this — open Practice in the nav. To load cases: cd apps/api && python -m uvicorn app.main:app --reload --port 8000",
+        );
+        setLoading(false);
+      }
+    }, 4000);
+
+    refresh()
+      .then(() => {
+        if (!cancelled) setError("");
+      })
+      .catch((err: Error) => {
+        if (!cancelled) {
+          setError(
+            err.message ||
+              "Cannot reach the API. Start it with: cd apps/api && python -m uvicorn app.main:app --reload --port 8000",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          window.clearTimeout(timer);
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [refresh]);
 
   const get = useCallback(
