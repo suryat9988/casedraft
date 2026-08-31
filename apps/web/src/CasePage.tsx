@@ -1,12 +1,16 @@
 import { useEffect, useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import * as api from "./api";
 import { useCases } from "./store";
+import type { CaseVersion } from "./types";
 
 export function CasePage() {
   const { id } = useParams();
-  const { get, generate, saveDraft, accept, reject } = useCases();
+  const { get, generate, saveDraft, accept, reject, draftSaveError } = useCases();
   const record = id ? get(id) : undefined;
   const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<CaseVersion[]>([]);
+  const [historyError, setHistoryError] = useState("");
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [rejectError, setRejectError] = useState("");
@@ -19,6 +23,13 @@ export function CasePage() {
     setReason("");
     setRejectError("");
     setActionError("");
+    setHistory([]);
+    setHistoryError("");
+    if (!id) return;
+    api
+      .getCaseHistory(id)
+      .then(setHistory)
+      .catch((err: Error) => setHistoryError(err.message || "Could not load history"));
   }, [id]);
 
   if (!record) {
@@ -39,6 +50,8 @@ export function CasePage() {
     setActionError("");
     try {
       await generate(rec.id);
+      const versions = await api.getCaseHistory(rec.id);
+      setHistory(versions);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Generate failed");
     } finally {
@@ -51,6 +64,8 @@ export function CasePage() {
     setActionError("");
     try {
       await accept(rec.id);
+      const versions = await api.getCaseHistory(rec.id);
+      setHistory(versions);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Accept failed");
     }
@@ -65,6 +80,8 @@ export function CasePage() {
       await reject(rec.id, reason.trim());
       setRejectOpen(false);
       setRejectError("");
+      const versions = await api.getCaseHistory(rec.id);
+      setHistory(versions);
     } catch (err) {
       setRejectError(err instanceof Error ? err.message : "Reject failed");
     }
@@ -137,6 +154,11 @@ export function CasePage() {
               {actionError}
             </p>
           ) : null}
+          {draftSaveError ? (
+            <p className="form-error" role="alert">
+              Draft save failed: {draftSaveError}
+            </p>
+          ) : null}
           {record.modelDraft && record.userDraft !== record.modelDraft ? (
             <p className="hint">You have edited the model output. Good — that is the product.</p>
           ) : null}
@@ -174,6 +196,31 @@ export function CasePage() {
           </span>
         ) : null}
       </div>
+
+      <section className="history-pane" aria-labelledby="history-heading">
+        <h2 id="history-heading">Version history</h2>
+        {historyError ? (
+          <p className="form-error" role="alert">
+            {historyError}
+          </p>
+        ) : history.length === 0 ? (
+          <p className="hint">No history yet.</p>
+        ) : (
+          <ol className="history-list">
+            {history.map((v) => (
+              <li key={v.id}>
+                <strong>{v.action}</strong>
+                <span className="history-meta">
+                  {v.status} · {new Date(v.createdAt).toLocaleString()}
+                </span>
+                {v.rejectReason ? (
+                  <span className="history-meta">Reject: {v.rejectReason}</span>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
 
       {rejectOpen ? (
         <div className="reject-box">

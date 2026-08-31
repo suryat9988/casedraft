@@ -30,16 +30,10 @@ export function PracticeHome() {
       <ul className="practice-list">
         {drills.map((d) => (
           <li key={d.id}>
-            {d.locked ? (
-              <span className="practice-locked">
-                {d.title} — {d.blurb}
-              </span>
-            ) : (
-              <Link to={`/practice/${d.id}`}>
-                <strong>{d.title}</strong>
-                <span> — {d.blurb}</span>
-              </Link>
-            )}
+            <Link to={`/practice/${d.id}`}>
+              <strong>{d.title}</strong>
+              <span> — {d.blurb}</span>
+            </Link>
           </li>
         ))}
       </ul>

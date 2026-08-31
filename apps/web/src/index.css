@@ -339,3 +339,30 @@ button.linkish {
   clip: rect(0, 0, 0, 0);
   border: 0;
 }
+
+.load-more {
+  margin-top: 0.75rem;
+}
+
+.history-pane {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.history-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.history-list li {
+  margin-bottom: 0.5rem;
+}
+
+.history-meta {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
