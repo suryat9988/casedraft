@@ -1,58 +1,48 @@
-# 04 — React slice (why this code exists)
+# 04 — React slice
 
-You can click Maya’s loop. The UI now calls **FastAPI** (`/api/...`). Vite proxies to `:8000` in dev.
+The UI calls **FastAPI** (`/api/...`). Vite proxies to `:8000` in dev.
 
-The in-memory TypeScript stub was a teaching step. Drafts are generated in `apps/api/app/llm.py` so the browser never owns the model.
+Drafts are generated in `apps/api/app/llm.py` so the browser never owns the model.
 
-## Why UI first
+## Journey
 
-At work you would not wait for a backend contract to be perfect before checking that the journey makes sense. Here the journey is:
-
-1. List / create case (structured facts)
+1. List / create case (structured facts) — paginated list with Load more
 2. Split pane: intake is source of truth, draft is editable
 3. Generate → edit → Accept or Reject (reason required)
+4. Version history shows action snapshots (create, generate, save, accept, reject)
 
-If this feels wrong as a *product*, we change screens now. Changing them after FastAPI + Compose is more expensive.
-
-## Why the “LLM” is a TypeScript function
-
-`generateDraft.ts` copies date and bills from JSON into a template. It is a **stub**.
-
-- The UI still has to handle **loading** (fake 700ms) and a disabled form.
-- We prove the rule: **numbers come from intake**, not from “the model.”
-- Next step, the same button will `POST /cases/:id/generate`. React should not care who wrote the paragraph.
-
-Putting Ollama in this step would mix “learning React” with “debugging a model.”
-
-## Why in-memory Context, not Redux
-
-There are a few dozen fields and one user. Context + `useState` is enough. Redux would be resume padding. When the API exists, Context becomes a thin client over `fetch`.
-
-Reload clears cases. That is a feature of this slice, not a bug. SQLite comes with the API.
-
-## Why these files
+## Client architecture
 
 | File | Job |
 |---|---|
-| `types.ts` | The contract. Same shape will exist in Pydantic later. |
-| `fixtures.ts` | Demo cases so you do not type a PI fact pattern every run |
-| `generateDraft.ts` | Stub provider (moves to Python) |
-| `store.tsx` | In-memory “backend” |
-| `HomePage.tsx` | Intake |
-| `CasePage.tsx` | Gate: generate / edit / accept / reject |
-| `index.css` | Focus rings, real labels — a11y from day one |
+| `types.ts` | Shared TypeScript types matching Pydantic models |
+| `fixtures.ts` | Demo intake prefills |
+| `api.ts` | Fetch wrapper, correlation headers, optional API key |
+| `store.tsx` | Context over API: pagination, debounced save, errors |
+| `HomePage.tsx` | Intake + paginated case list |
+| `CasePage.tsx` | Gate + history panel |
+| `practice/` | Frontend drills (dropdown, async pagination) |
 
 ## How to run
 
 ```bash
-cd apps/web
-npm run dev
+# terminal 1
+cd apps/api && python -m uvicorn app.main:app --reload --port 8000
+
+# terminal 2
+cd apps/web && npm run dev
 ```
 
-Click **rear-end** or **slip and fall**, create, generate, change one sentence, accept. If you accept without editing, notice there is no “good job” — the hint only appears when the draft differs from the model.
+## Implemented beyond the original slice
 
-## What we did *not* do yet
+- FastAPI + SQLite + Docker Compose + kind Kubernetes manifests
+- Version snapshots in SQLite
+- Paginated `/api/cases`
+- Request correlation + `/api/diagnostics`
+- Optional local API-key gate
+- GitHub Actions CI (pytest + web build)
 
-FastAPI, SQLite, Docker, Grafana, Kubernetes, a real LLM.
+## Still out of scope
 
-When this click-through feels right, next pause is **FastAPI + the same stub in Python**, and React will call it instead of `generateDraft.ts`.
+- Production OIDC/IAM, Grafana dashboards, OCR, multi-user hosting
+- Full field-level diff history

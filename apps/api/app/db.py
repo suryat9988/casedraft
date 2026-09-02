@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from app.schemas import CaseFacts, CaseRecord
+from app.schemas import CaseFacts, CaseRecord, CaseVersion
 
 FIXTURES: list[dict] = [
     {
@@ -77,6 +77,24 @@ class CaseDb:
             )
             """
         )
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS case_versions (
+                id TEXT PRIMARY KEY,
+                case_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                status TEXT NOT NULL,
+                user_draft TEXT NOT NULL DEFAULT '',
+                model_draft TEXT NOT NULL DEFAULT '',
+                reject_reason TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (case_id) REFERENCES cases(id)
+            )
+            """
+        )
+        self._conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_case_versions_case_id ON case_versions(case_id)"
+        )
         self._conn.commit()
         count = self._conn.execute("SELECT COUNT(*) FROM cases").fetchone()[0]
         if count == 0:
@@ -88,6 +106,7 @@ class CaseDb:
                     """,
                     (row["id"], row["title"], json.dumps(row["facts"]), row["updatedAt"]),
                 )
+                self._snapshot(row["id"], "seed", "intake", "", "", "")
             self._conn.commit()
 
     def _row(self, row: sqlite3.Row) -> CaseRecord:
@@ -102,11 +121,54 @@ class CaseDb:
             updatedAt=row["updated_at"],
         )
 
-    def list_cases(self) -> list[CaseRecord]:
+    def _version_row(self, row: sqlite3.Row) -> CaseVersion:
+        return CaseVersion(
+            id=row["id"],
+            caseId=row["case_id"],
+            action=row["action"],
+            status=row["status"],
+            userDraft=row["user_draft"],
+            modelDraft=row["model_draft"],
+            rejectReason=row["reject_reason"],
+            createdAt=row["created_at"],
+        )
+
+    def _snapshot(
+        self,
+        case_id: str,
+        action: str,
+        status: str,
+        user_draft: str,
+        model_draft: str,
+        reject_reason: str,
+    ) -> None:
+        self._conn.execute(
+            """
+            INSERT INTO case_versions (id, case_id, action, status, user_draft, model_draft, reject_reason, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (str(uuid4()), case_id, action, status, user_draft, model_draft, reject_reason, _now()),
+        )
+
+    def list_cases(self, page: int = 0, limit: int = 20) -> tuple[list[CaseRecord], int]:
+        total = self._conn.execute("SELECT COUNT(*) FROM cases").fetchone()[0]
+        offset = page * limit
         rows = self._conn.execute(
-            "SELECT * FROM cases ORDER BY updated_at DESC"
+            "SELECT * FROM cases ORDER BY updated_at DESC LIMIT ? OFFSET ?",
+            (limit, offset),
         ).fetchall()
-        return [self._row(r) for r in rows]
+        return [self._row(r) for r in rows], total
+
+    def list_history(self, case_id: str) -> list[CaseVersion]:
+        rows = self._conn.execute(
+            """
+            SELECT * FROM case_versions
+            WHERE case_id = ?
+            ORDER BY created_at DESC
+            """,
+            (case_id,),
+        ).fetchall()
+        return [self._version_row(r) for r in rows]
 
     def get(self, case_id: str) -> CaseRecord | None:
         row = self._conn.execute(
@@ -132,10 +194,11 @@ class CaseDb:
             """,
             (record.id, record.title, facts.model_dump_json(), record.updatedAt),
         )
+        self._snapshot(record.id, "create", "intake", "", "", "")
         self._conn.commit()
         return record
 
-    def save(self, record: CaseRecord) -> CaseRecord:
+    def save(self, record: CaseRecord, action: str = "update") -> CaseRecord:
         updated = record.model_copy(update={"updatedAt": _now()})
         self._conn.execute(
             """
@@ -152,6 +215,14 @@ class CaseDb:
                 updated.updatedAt,
                 updated.id,
             ),
+        )
+        self._snapshot(
+            updated.id,
+            action,
+            updated.status,
+            updated.userDraft,
+            updated.modelDraft,
+            updated.rejectReason,
         )
         self._conn.commit()
         return updated

@@ -22,7 +22,7 @@ function Field({
 }
 
 export function HomePage() {
-  const { cases, create } = useCases();
+  const { cases, total, hasMore, loadingMore, create, loadMore } = useCases();
   const navigate = useNavigate();
   const [facts, setFacts] = useState<CaseFacts>(emptyFacts);
   const [error, setError] = useState("");
@@ -66,6 +66,8 @@ export function HomePage() {
         {cases.length === 0 ? (
           <p>No cases yet.</p>
         ) : (
+          <>
+          <p className="hint">{total} case{total === 1 ? "" : "s"} total</p>
           <table className="case-table">
             <thead>
               <tr>
@@ -94,6 +96,17 @@ export function HomePage() {
               ))}
             </tbody>
           </table>
+          {hasMore ? (
+            <button
+              type="button"
+              className="load-more"
+              onClick={() => void loadMore()}
+              disabled={loadingMore}
+            >
+              {loadingMore ? "Loading…" : "Load more cases"}
+            </button>
+          ) : null}
+          </>
         )}
       </section>
 

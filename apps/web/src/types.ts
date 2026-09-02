@@ -20,6 +20,25 @@ export type CaseRecord = {
   updatedAt: string;
 };
 
+export type CaseVersion = {
+  id: string;
+  caseId: string;
+  action: string;
+  status: string;
+  userDraft: string;
+  modelDraft: string;
+  rejectReason: string;
+  createdAt: string;
+};
+
+export type PaginatedCases = {
+  items: CaseRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+};
+
 export const emptyFacts: CaseFacts = {
   incidentDate: "",
   venue: "",

@@ -238,6 +238,97 @@ button.linkish {
   background: #fff1f2;
 }
 
+.practice-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+
+.practice-list li {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.practice-locked {
+  color: var(--muted);
+}
+
+.practice-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 1rem;
+  max-width: 28rem;
+}
+
+/* intentional clip for Scenario 1 — you may change this */
+.practice-clip {
+  overflow: visible;
+}
+
+.practice-field {
+  position: relative;
+  margin-top: 1rem;
+}
+
+.practice-label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 0.35rem;
+}
+
+.practice-select-btn {
+  width: 100%;
+  text-align: left;
+}
+
+.practice-menu {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  max-height: 10rem;
+  overflow: auto;
+}
+
+.practice-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.45rem 0.55rem;
+}
+
+.practice-menu-item:hover {
+  background: #e7e5e4;
+}
+
+.practice-spacer {
+  margin-top: 2rem;
+  color: var(--muted);
+  min-height: 60vh;
+}
+
+.practice-tx-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.practice-tx-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  margin: 0;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -247,4 +338,31 @@ button.linkish {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   border: 0;
+}
+
+.load-more {
+  margin-top: 0.75rem;
+}
+
+.history-pane {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.history-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.history-list li {
+  margin-bottom: 0.5rem;
+}
+
+.history-meta {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
